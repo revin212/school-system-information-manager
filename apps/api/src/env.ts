@@ -15,8 +15,13 @@ const envPath = existsSync('apps/api/.env.local')
 loadEnv(envPath ? { path: envPath } : undefined)
 
 const EnvSchema = z.object({
-  API_PORT: z.coerce.number().int().positive().default(8000),
+  API_PORT: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(Number(process.env.PORT || 8000)),
   DATABASE_URL: z.string().min(1),
+  DB_SSL: z.enum(['true', 'false']).optional().default('false'),
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.string().url(),
   CORS_ORIGIN: z.string().min(1),

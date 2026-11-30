@@ -1,0 +1,1 @@
+import{t as e}from"./index-ChkovxkL.js";async function t(t){return e(`/api/auth/login`,{method:`POST`,body:t})}async function n(){await e(`/api/auth/logout`,{method:`POST`,body:{}})}async function r(){return e(`/api/auth/me`,{method:`GET`})}export{t as login,n as logout,r as me};

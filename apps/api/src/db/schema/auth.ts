@@ -1,52 +1,50 @@
-import { pgEnum, pgTable, text, timestamp, boolean } from 'drizzle-orm/pg-core'
+import { mysqlEnum, mysqlTable, text, timestamp, boolean, varchar } from 'drizzle-orm/mysql-core'
 
-// Better Auth core schema (minimal) + custom role field aligned to frontend.
-export const userRoleEnum = pgEnum('user_role', ['ADMIN', 'TU', 'GURU', 'KEPSEK'])
+export const userRoleEnum = mysqlEnum('role', ['ADMIN', 'TU', 'GURU', 'KEPSEK'])
 
-export const user = pgTable('user', {
-  id: text('id').primaryKey(),
+export const user = mysqlTable('user', {
+  id: varchar('id', { length: 191 }).primaryKey(),
   name: text('name').notNull(),
-  email: text('email').notNull().unique(),
+  email: varchar('email', { length: 191 }).notNull().unique(),
   emailVerified: boolean('email_verified').notNull().default(false),
   image: text('image'),
-  role: userRoleEnum('role').notNull().default('ADMIN'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  role: mysqlEnum('role', ['ADMIN', 'TU', 'GURU', 'KEPSEK']).notNull().default('ADMIN'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
 
-export const session = pgTable('session', {
-  id: text('id').primaryKey(),
-  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-  token: text('token').notNull().unique(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+export const session = mysqlTable('session', {
+  id: varchar('id', { length: 191 }).primaryKey(),
+  expiresAt: timestamp('expires_at').notNull(),
+  token: varchar('token', { length: 191 }).notNull().unique(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
   ipAddress: text('ip_address'),
   userAgent: text('user_agent'),
-  userId: text('user_id').notNull(),
+  userId: varchar('user_id', { length: 191 }).notNull(),
 })
 
-export const account = pgTable('account', {
-  id: text('id').primaryKey(),
+export const account = mysqlTable('account', {
+  id: varchar('id', { length: 191 }).primaryKey(),
   accountId: text('account_id').notNull(),
   providerId: text('provider_id').notNull(),
-  userId: text('user_id').notNull(),
+  userId: varchar('user_id', { length: 191 }).notNull(),
   accessToken: text('access_token'),
   refreshToken: text('refresh_token'),
   idToken: text('id_token'),
-  accessTokenExpiresAt: timestamp('access_token_expires_at', { withTimezone: true }),
-  refreshTokenExpiresAt: timestamp('refresh_token_expires_at', { withTimezone: true }),
+  accessTokenExpiresAt: timestamp('access_token_expires_at'),
+  refreshTokenExpiresAt: timestamp('refresh_token_expires_at'),
   scope: text('scope'),
   password: text('password'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
 
-export const verificationToken = pgTable('verification_token', {
-  id: text('id').primaryKey(),
+export const verificationToken = mysqlTable('verification_token', {
+  id: varchar('id', { length: 191 }).primaryKey(),
   identifier: text('identifier').notNull(),
-  token: text('token').notNull().unique(),
-  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  token: varchar('token', { length: 191 }).notNull().unique(),
+  expiresAt: timestamp('expires_at').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
-

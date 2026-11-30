@@ -157,19 +157,18 @@ export async function createTeachingSlot(input: {
   const keterangan = input.keterangan.trim()
   if (!keterangan) throw new AppError({ message: 'Keterangan wajib diisi.' })
   const now = new Date()
-  const [row] = await db
-    .insert(teachingSlots)
-    .values({
-      id: randomUUID(),
-      guruId: input.guruId,
-      hari: input.hari,
-      mulai: input.mulai,
-      selesai: input.selesai,
-      keterangan,
-      dibuatPada: now,
-      diubahPada: now,
-    })
-    .returning()
+  const slotId = randomUUID()
+  await db.insert(teachingSlots).values({
+    id: slotId,
+    guruId: input.guruId,
+    hari: input.hari,
+    mulai: input.mulai,
+    selesai: input.selesai,
+    keterangan,
+    dibuatPada: now,
+    diubahPada: now,
+  })
+  const [row] = await db.select().from(teachingSlots).where(eq(teachingSlots.id, slotId)).limit(1)
   return slotDto(row)
 }
 
@@ -187,11 +186,11 @@ export async function updateTeachingSlot(
     keterangan: (patch.keterangan ?? cur[0].keterangan).trim(),
   }
   if (!next.keterangan) throw new AppError({ message: 'Keterangan wajib diisi.' })
-  const [row] = await db
+  await db
     .update(teachingSlots)
     .set({ ...next, diubahPada: new Date() })
     .where(eq(teachingSlots.id, id))
-    .returning()
+  const [row] = await db.select().from(teachingSlots).where(eq(teachingSlots.id, id)).limit(1)
   return slotDto(row)
 }
 
@@ -216,10 +215,9 @@ export async function listSchedules(params: { tahunAkademikId?: string | ''; kel
 
 export async function createSchedule(input: Omit<ScheduleDto, 'id' | 'dibuatPada' | 'diubahPada'>): Promise<ScheduleDto> {
   const now = new Date()
-  const [row] = await db
-    .insert(schedules)
-    .values({ id: randomUUID(), ...input, dibuatPada: now, diubahPada: now })
-    .returning()
+  const scheduleId = randomUUID()
+  await db.insert(schedules).values({ id: scheduleId, ...input, dibuatPada: now, diubahPada: now })
+  const [row] = await db.select().from(schedules).where(eq(schedules.id, scheduleId)).limit(1)
   return scheduleDto(row)
 }
 
@@ -229,7 +227,8 @@ export async function updateSchedule(
 ): Promise<ScheduleDto> {
   const cur = await db.select().from(schedules).where(eq(schedules.id, id)).limit(1)
   if (!cur.length) throw new AppError({ status: 404, message: 'Data tidak ditemukan.' })
-  const [row] = await db.update(schedules).set({ ...patch, diubahPada: new Date() }).where(eq(schedules.id, id)).returning()
+  await db.update(schedules).set({ ...patch, diubahPada: new Date() }).where(eq(schedules.id, id))
+  const [row] = await db.select().from(schedules).where(eq(schedules.id, id)).limit(1)
   return scheduleDto(row)
 }
 
@@ -276,18 +275,17 @@ export async function createAdministrativeSchedule(input: {
   if (!judul) throw new AppError({ message: 'Judul kegiatan wajib diisi.' })
   if (!lokasi) throw new AppError({ message: 'Lokasi wajib diisi.' })
   const now = new Date()
-  const [row] = await db
-    .insert(administrativeSchedules)
-    .values({
-      id: randomUUID(),
-      tanggal: input.tanggal,
-      jam: input.jam,
-      judul,
-      lokasi,
-      dibuatPada: now,
-      diubahPada: now,
-    })
-    .returning()
+  const adminScheduleId = randomUUID()
+  await db.insert(administrativeSchedules).values({
+    id: adminScheduleId,
+    tanggal: input.tanggal,
+    jam: input.jam,
+    judul,
+    lokasi,
+    dibuatPada: now,
+    diubahPada: now,
+  })
+  const [row] = await db.select().from(administrativeSchedules).where(eq(administrativeSchedules.id, adminScheduleId)).limit(1)
   return administrativeScheduleDto(row)
 }
 
@@ -301,7 +299,7 @@ export async function updateAdministrativeSchedule(
   const lokasi = (patch.lokasi ?? cur[0].lokasi).trim()
   if (!judul) throw new AppError({ message: 'Judul kegiatan wajib diisi.' })
   if (!lokasi) throw new AppError({ message: 'Lokasi wajib diisi.' })
-  const [row] = await db
+  await db
     .update(administrativeSchedules)
     .set({
       tanggal: patch.tanggal ?? cur[0].tanggal,
@@ -311,7 +309,7 @@ export async function updateAdministrativeSchedule(
       diubahPada: new Date(),
     })
     .where(eq(administrativeSchedules.id, id))
-    .returning()
+  const [row] = await db.select().from(administrativeSchedules).where(eq(administrativeSchedules.id, id)).limit(1)
   return administrativeScheduleDto(row)
 }
 
@@ -341,20 +339,19 @@ export async function createGradeCategory(input: {
   if (!nama) throw new AppError({ message: 'Nama kategori wajib diisi.' })
   if (input.bobot <= 0) throw new AppError({ message: 'Bobot harus lebih dari 0%.' })
   const now = new Date()
-  const [row] = await db
-    .insert(gradeCategories)
-    .values({
-      id: randomUUID(),
-      tahunAkademikId: input.tahunAkademikId,
-      kelasId: input.kelasId,
-      mapelId: input.mapelId,
-      nama,
-      bobot: Math.floor(input.bobot),
-      keterangan: input.keterangan?.trim() || null,
-      dibuatPada: now,
-      diubahPada: now,
-    })
-    .returning()
+  const categoryId = randomUUID()
+  await db.insert(gradeCategories).values({
+    id: categoryId,
+    tahunAkademikId: input.tahunAkademikId,
+    kelasId: input.kelasId,
+    mapelId: input.mapelId,
+    nama,
+    bobot: Math.floor(input.bobot),
+    keterangan: input.keterangan?.trim() || null,
+    dibuatPada: now,
+    diubahPada: now,
+  })
+  const [row] = await db.select().from(gradeCategories).where(eq(gradeCategories.id, categoryId)).limit(1)
   return categoryDto(row)
 }
 
@@ -366,7 +363,7 @@ export async function updateGradeCategory(
   if (!cur.length) throw new AppError({ status: 404, message: 'Data tidak ditemukan.' })
   const nextNama = (patch.nama ?? cur[0].nama).trim()
   if (!nextNama) throw new AppError({ message: 'Nama kategori wajib diisi.' })
-  const [row] = await db
+  await db
     .update(gradeCategories)
     .set({
       ...patch,
@@ -376,7 +373,7 @@ export async function updateGradeCategory(
       diubahPada: new Date(),
     })
     .where(eq(gradeCategories.id, id))
-    .returning()
+  const [row] = await db.select().from(gradeCategories).where(eq(gradeCategories.id, id)).limit(1)
   return categoryDto(row)
 }
 
@@ -456,17 +453,17 @@ export async function upsertGradeScore(input: {
   }
 
   const scoreId = `${entryId}_${input.categoryId}`
+  const scoreVal = input.score == null ? null : Math.floor(input.score)
   await db
     .insert(gradeScores)
     .values({
       id: scoreId,
       gradeEntryId: entryId,
       categoryId: input.categoryId,
-      score: input.score == null ? null : Math.floor(input.score),
+      score: scoreVal,
     })
-    .onConflictDoUpdate({
-      target: [gradeScores.gradeEntryId, gradeScores.categoryId],
-      set: { score: input.score == null ? null : Math.floor(input.score) },
+    .onDuplicateKeyUpdate({
+      set: { score: scoreVal },
     })
 
   const entry = (await db.select().from(gradeEntries).where(eq(gradeEntries.id, entryId)).limit(1))[0]

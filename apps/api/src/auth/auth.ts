@@ -16,7 +16,7 @@ export const auth = betterAuth({
     useSecureCookies: isHttps,
   },
   database: drizzleAdapter(db, {
-    provider: 'pg',
+    provider: 'mysql',
     schema: {
       user,
       session,

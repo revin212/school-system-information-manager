@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, or, sql } from 'drizzle-orm'
+import { and, desc, eq, like, or, sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import { db } from '../db/client'
 import { employees, payrollSlips, sppInvoices, sppPayments, students } from '../db/schema'
@@ -164,10 +164,11 @@ export async function createSppPayment(input: {
 
   const nowIso = input.dibayarPada ?? new Date().toISOString()
   const dibayarPada = new Date(nowIso)
-  const paymentRow = await db
+  const paymentId = randomUUID()
+  await db
     .insert(sppPayments)
     .values({
-      id: randomUUID(),
+      id: paymentId,
       invoiceId: inv.id,
       siswaId: inv.siswaId,
       metode: input.metode,
@@ -176,13 +177,13 @@ export async function createSppPayment(input: {
       catatan: input.catatan?.trim() || null,
       dibuatPada: dibayarPada,
     })
-    .returning()
+  const paymentRow = await db.select().from(sppPayments).where(eq(sppPayments.id, paymentId)).limit(1)
 
   const nextDibayar = inv.dibayar + nominal
   const statusNow = nextDibayar >= inv.nominal ? 'lunas' : computeSppStatus({ jatuhTempo: inv.jatuhTempo, nominal: inv.nominal, dibayar: nextDibayar })
   const lunasPada = nextDibayar >= inv.nominal ? dibayarPada : inv.lunasPada
 
-  const [updated] = await db
+  await db
     .update(sppInvoices)
     .set({
       dibayar: nextDibayar,
@@ -191,7 +192,7 @@ export async function createSppPayment(input: {
       diubahPada: new Date(),
     })
     .where(eq(sppInvoices.id, inv.id))
-    .returning()
+  const [updated] = await db.select().from(sppInvoices).where(eq(sppInvoices.id, inv.id)).limit(1)
 
   return { invoice: invoiceDto(updated), payment: paymentDto(paymentRow[0]) }
 }
@@ -261,7 +262,7 @@ export async function upsertPayrollSlip(input: {
   if (input.id) {
     const cur = await db.select().from(payrollSlips).where(eq(payrollSlips.id, input.id)).limit(1)
     if (!cur.length) throw new AppError({ status: 404, message: 'Slip gaji tidak ditemukan.' })
-    const [row] = await db
+    await db
       .update(payrollSlips)
       .set({
         periode: input.periode,
@@ -274,7 +275,7 @@ export async function upsertPayrollSlip(input: {
         diubahPada: now,
       })
       .where(eq(payrollSlips.id, input.id))
-      .returning()
+    const [row] = await db.select().from(payrollSlips).where(eq(payrollSlips.id, input.id)).limit(1)
     return slipDto(row)
   }
 
@@ -285,10 +286,11 @@ export async function upsertPayrollSlip(input: {
     .limit(1)
   if (dup.length) throw new AppError({ message: 'Slip gaji untuk pegawai & periode ini sudah ada.' })
 
-  const [row] = await db
+  const slipId = randomUUID()
+  await db
     .insert(payrollSlips)
     .values({
-      id: randomUUID(),
+      id: slipId,
       periode: input.periode,
       pegawaiId: input.pegawaiId,
       gajiPokok,
@@ -300,7 +302,7 @@ export async function upsertPayrollSlip(input: {
       dibuatPada: now,
       diubahPada: now,
     })
-    .returning()
+  const [row] = await db.select().from(payrollSlips).where(eq(payrollSlips.id, slipId)).limit(1)
   return slipDto(row)
 }
 
@@ -308,11 +310,11 @@ export async function markPayrollPaid(id: string): Promise<PayrollSlipDto> {
   const cur = await db.select().from(payrollSlips).where(eq(payrollSlips.id, id)).limit(1)
   if (!cur.length) throw new AppError({ status: 404, message: 'Slip gaji tidak ditemukan.' })
   const now = new Date()
-  const [row] = await db
+  await db
     .update(payrollSlips)
     .set({ status: 'dibayar', dibayarPada: now, diubahPada: now })
     .where(eq(payrollSlips.id, id))
-    .returning()
+  const [row] = await db.select().from(payrollSlips).where(eq(payrollSlips.id, id)).limit(1)
   return slipDto(row)
 }
 

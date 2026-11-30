@@ -1,21 +1,18 @@
-import { pgEnum, pgTable, text, timestamp, boolean } from 'drizzle-orm/pg-core'
+import { mysqlEnum, mysqlTable, text, timestamp, boolean, varchar } from 'drizzle-orm/mysql-core'
 
-export const schoolLevelEnum = pgEnum('school_level', ['sd', 'smp', 'sma'])
-
-export const schoolIdentity = pgTable('school_identity', {
-  id: text('id').primaryKey(),
+export const schoolIdentity = mysqlTable('school_identity', {
+  id: varchar('id', { length: 191 }).primaryKey(),
   namaSekolah: text('nama_sekolah').notNull(),
-  npsn: text('npsn').notNull(),
-  jenjang: schoolLevelEnum('jenjang').notNull(),
+  npsn: varchar('npsn', { length: 32 }).notNull(),
+  jenjang: mysqlEnum('jenjang', ['sd', 'smp', 'sma']).notNull(),
   alamat: text('alamat').notNull(),
   provinsi: text('provinsi').notNull(),
   kota: text('kota').notNull(),
-  email: text('email').notNull(),
-  telepon: text('telepon').notNull(),
+  email: varchar('email', { length: 191 }).notNull(),
+  telepon: varchar('telepon', { length: 32 }).notNull(),
   logoDataUrl: text('logo_data_url'),
   statusAktif: boolean('status_aktif').notNull(),
   terverifikasi: boolean('terverifikasi').notNull(),
-  dibuatPada: timestamp('dibuat_pada', { withTimezone: true }).notNull(),
-  diubahPada: timestamp('diubah_pada', { withTimezone: true }).notNull(),
+  dibuatPada: timestamp('dibuat_pada').notNull(),
+  diubahPada: timestamp('diubah_pada').notNull(),
 })
-

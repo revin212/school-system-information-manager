@@ -1,46 +1,40 @@
-import { pgEnum, pgTable, text, integer, timestamp } from 'drizzle-orm/pg-core'
+import { mysqlEnum, mysqlTable, text, int, timestamp, varchar } from 'drizzle-orm/mysql-core'
 
-export const sppInvoiceStatusEnum = pgEnum('spp_invoice_status', ['lunas', 'belum_lunas', 'terlambat'])
-export const sppPaymentMethodEnum = pgEnum('spp_payment_method', ['tunai', 'transfer_bank', 'e_wallet', 'qris'])
-
-export const sppInvoices = pgTable('spp_invoices', {
-  id: text('id').primaryKey(),
-  siswaId: text('siswa_id').notNull(),
-  kelasId: text('kelas_id'),
-  bulan: text('bulan').notNull(), // "2023-09"
-  jatuhTempo: text('jatuh_tempo').notNull(), // ISO date string
-  nominal: integer('nominal').notNull(),
-  dibayar: integer('dibayar').notNull(),
-  status: sppInvoiceStatusEnum('status').notNull(),
-  lunasPada: timestamp('lunas_pada', { withTimezone: true }),
-  dibuatPada: timestamp('dibuat_pada', { withTimezone: true }).notNull(),
-  diubahPada: timestamp('diubah_pada', { withTimezone: true }).notNull(),
+export const sppInvoices = mysqlTable('spp_invoices', {
+  id: varchar('id', { length: 191 }).primaryKey(),
+  siswaId: varchar('siswa_id', { length: 191 }).notNull(),
+  kelasId: varchar('kelas_id', { length: 191 }),
+  bulan: varchar('bulan', { length: 16 }).notNull(),
+  jatuhTempo: varchar('jatuh_tempo', { length: 32 }).notNull(),
+  nominal: int('nominal').notNull(),
+  dibayar: int('dibayar').notNull(),
+  status: mysqlEnum('status', ['lunas', 'belum_lunas', 'terlambat']).notNull(),
+  lunasPada: timestamp('lunas_pada'),
+  dibuatPada: timestamp('dibuat_pada').notNull(),
+  diubahPada: timestamp('diubah_pada').notNull(),
 })
 
-export const sppPayments = pgTable('spp_payments', {
-  id: text('id').primaryKey(),
-  invoiceId: text('invoice_id').notNull(),
-  siswaId: text('siswa_id').notNull(),
-  metode: sppPaymentMethodEnum('metode').notNull(),
-  dibayarPada: timestamp('dibayar_pada', { withTimezone: true }).notNull(),
-  nominal: integer('nominal').notNull(),
+export const sppPayments = mysqlTable('spp_payments', {
+  id: varchar('id', { length: 191 }).primaryKey(),
+  invoiceId: varchar('invoice_id', { length: 191 }).notNull(),
+  siswaId: varchar('siswa_id', { length: 191 }).notNull(),
+  metode: mysqlEnum('metode', ['tunai', 'transfer_bank', 'e_wallet', 'qris']).notNull(),
+  dibayarPada: timestamp('dibayar_pada').notNull(),
+  nominal: int('nominal').notNull(),
   catatan: text('catatan'),
-  dibuatPada: timestamp('dibuat_pada', { withTimezone: true }).notNull(),
+  dibuatPada: timestamp('dibuat_pada').notNull(),
 })
 
-export const payrollStatusEnum = pgEnum('payroll_status', ['draft', 'diproses', 'dibayar'])
-
-export const payrollSlips = pgTable('payroll_slips', {
-  id: text('id').primaryKey(),
-  periode: text('periode').notNull(), // "2023-11"
-  pegawaiId: text('pegawai_id').notNull(),
-  gajiPokok: integer('gaji_pokok').notNull(),
-  tunjangan: integer('tunjangan').notNull(),
-  potongan: integer('potongan').notNull(),
-  total: integer('total').notNull(),
-  status: payrollStatusEnum('status').notNull(),
-  dibayarPada: timestamp('dibayar_pada', { withTimezone: true }),
-  dibuatPada: timestamp('dibuat_pada', { withTimezone: true }).notNull(),
-  diubahPada: timestamp('diubah_pada', { withTimezone: true }).notNull(),
+export const payrollSlips = mysqlTable('payroll_slips', {
+  id: varchar('id', { length: 191 }).primaryKey(),
+  periode: varchar('periode', { length: 16 }).notNull(),
+  pegawaiId: varchar('pegawai_id', { length: 191 }).notNull(),
+  gajiPokok: int('gaji_pokok').notNull(),
+  tunjangan: int('tunjangan').notNull(),
+  potongan: int('potongan').notNull(),
+  total: int('total').notNull(),
+  status: mysqlEnum('status', ['draft', 'diproses', 'dibayar']).notNull(),
+  dibayarPada: timestamp('dibayar_pada'),
+  dibuatPada: timestamp('dibuat_pada').notNull(),
+  diubahPada: timestamp('diubah_pada').notNull(),
 })
-

@@ -2,7 +2,7 @@ const env = import.meta.env as unknown as Record<string, string | undefined>
 
 function envString(key: string, fallback: string) {
   const v = env[key]
-  return typeof v === 'string' && v.trim() ? v : fallback
+  return typeof v === 'string' ? v.trim() : fallback
 }
 
 function envBool(key: string, fallback: boolean) {

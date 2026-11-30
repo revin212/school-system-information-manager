@@ -1,4 +1,4 @@
-import { and, eq, ilike, or, sql } from 'drizzle-orm'
+import { and, eq, like, or, sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import { db } from '../db/client'
 import { subjects } from '../db/schema'
@@ -31,7 +31,7 @@ export async function listSubjects(params: { q?: string; status?: SubjectStatus 
 
   const whereParts = []
   if (status) whereParts.push(eq(subjects.status, status))
-  if (q) whereParts.push(or(ilike(subjects.kode, `%${q}%`), ilike(subjects.nama, `%${q}%`)))
+  if (q) whereParts.push(or(like(subjects.kode, `%${q}%`), like(subjects.nama, `%${q}%`)))
 
   const rows = await db
     .select()
@@ -51,10 +51,11 @@ export async function createSubject(input: { kode: string; nama: string; status:
   if (existing.length) throw new AppError({ message: 'Kode mata pelajaran sudah digunakan.' })
 
   const now = new Date()
-  const [row] = await db
+  const id = randomUUID()
+  await db
     .insert(subjects)
-    .values({ id: randomUUID(), kode, nama, status: input.status, dibuatPada: now, diubahPada: now })
-    .returning()
+    .values({ id, kode, nama, status: input.status, dibuatPada: now, diubahPada: now })
+  const [row] = await db.select().from(subjects).where(eq(subjects.id, id)).limit(1)
 
   return toDto(row)
 }
@@ -79,11 +80,11 @@ export async function updateSubject(
     .limit(1)
   if (dup.length) throw new AppError({ message: 'Kode mata pelajaran sudah digunakan.' })
 
-  const [row] = await db
+  await db
     .update(subjects)
     .set({ kode: nextKode, nama: nextNama, status: nextStatus, diubahPada: new Date() })
     .where(eq(subjects.id, id))
-    .returning()
+  const [row] = await db.select().from(subjects).where(eq(subjects.id, id)).limit(1)
 
   return toDto(row)
 }

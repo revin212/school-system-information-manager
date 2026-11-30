@@ -85,7 +85,7 @@ export async function updateSchoolIdentity(
   if (!nextEmail) throw new AppError({ message: 'Email wajib diisi.' })
   if (!nextTelp) throw new AppError({ message: 'Nomor telepon wajib diisi.' })
 
-  const [row] = await db
+  await db
     .update(schoolIdentity)
     .set({
       namaSekolah: nextNama,
@@ -102,7 +102,7 @@ export async function updateSchoolIdentity(
       diubahPada: new Date(),
     })
     .where(eq(schoolIdentity.id, cur.id))
-    .returning()
+  const [row] = await db.select().from(schoolIdentity).where(eq(schoolIdentity.id, cur.id)).limit(1)
 
   return toDto(row)
 }

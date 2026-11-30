@@ -1,4 +1,4 @@
-import { and, eq, ilike, or, sql } from 'drizzle-orm'
+import { and, eq, like, or, sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import { db } from '../db/client'
 import { academicYears, classes, majors } from '../db/schema'
@@ -61,7 +61,7 @@ export async function listMajors(params: { q?: string; status?: ActiveStatus | '
   const status = (params.status ?? '') as ActiveStatus | ''
   const whereParts = []
   if (status) whereParts.push(eq(majors.status, status))
-  if (q) whereParts.push(or(ilike(majors.kode, `%${q}%`), ilike(majors.nama, `%${q}%`)))
+  if (q) whereParts.push(or(like(majors.kode, `%${q}%`), like(majors.nama, `%${q}%`)))
   const rows = await db
     .select()
     .from(majors)
@@ -77,10 +77,11 @@ export async function createMajor(input: { kode: string; nama: string; status: A
   const dup = await db.select({ id: majors.id }).from(majors).where(sql`lower(${majors.kode}) = lower(${kode})`).limit(1)
   if (dup.length) throw new AppError({ message: 'Kode jurusan sudah digunakan.' })
   const now = new Date()
-  const [row] = await db
+  const majorId = randomUUID()
+  await db
     .insert(majors)
-    .values({ id: randomUUID(), kode, nama, status: input.status, dibuatPada: now, diubahPada: now })
-    .returning()
+    .values({ id: majorId, kode, nama, status: input.status, dibuatPada: now, diubahPada: now })
+  const [row] = await db.select().from(majors).where(eq(majors.id, majorId)).limit(1)
   return majorDto(row)
 }
 
@@ -100,11 +101,11 @@ export async function updateMajor(
     .where(and(sql`lower(${majors.kode}) = lower(${nextKode})`, sql`${majors.id} <> ${id}`))
     .limit(1)
   if (dup.length) throw new AppError({ message: 'Kode jurusan sudah digunakan.' })
-  const [row] = await db
+  await db
     .update(majors)
     .set({ kode: nextKode, nama: nextNama, status: nextStatus, diubahPada: new Date() })
     .where(eq(majors.id, id))
-    .returning()
+  const [row] = await db.select().from(majors).where(eq(majors.id, id)).limit(1)
   return majorDto(row)
 }
 
@@ -129,7 +130,7 @@ export async function listClasses(params: {
   const whereParts = []
   if (status) whereParts.push(eq(classes.status, status))
   if (tingkat) whereParts.push(eq(classes.tingkat, tingkat))
-  if (q) whereParts.push(ilike(classes.nama, `%${q}%`))
+  if (q) whereParts.push(like(classes.nama, `%${q}%`))
   const rows = await db
     .select()
     .from(classes)
@@ -149,10 +150,11 @@ export async function createClass(input: {
   const dup = await db.select({ id: classes.id }).from(classes).where(sql`lower(${classes.nama}) = lower(${nama})`).limit(1)
   if (dup.length) throw new AppError({ message: 'Nama kelas sudah digunakan.' })
   const now = new Date()
-  const [row] = await db
+  const classId = randomUUID()
+  await db
     .insert(classes)
     .values({
-      id: randomUUID(),
+      id: classId,
       nama,
       tingkat: input.tingkat,
       jurusanId: input.jurusanId ?? null,
@@ -160,7 +162,7 @@ export async function createClass(input: {
       dibuatPada: now,
       diubahPada: now,
     })
-    .returning()
+  const [row] = await db.select().from(classes).where(eq(classes.id, classId)).limit(1)
   return classDto(row)
 }
 
@@ -178,7 +180,7 @@ export async function updateClass(
     .where(and(sql`lower(${classes.nama}) = lower(${nextNama})`, sql`${classes.id} <> ${id}`))
     .limit(1)
   if (dup.length) throw new AppError({ message: 'Nama kelas sudah digunakan.' })
-  const [row] = await db
+  await db
     .update(classes)
     .set({
       nama: nextNama,
@@ -188,7 +190,7 @@ export async function updateClass(
       diubahPada: new Date(),
     })
     .where(eq(classes.id, id))
-    .returning()
+  const [row] = await db.select().from(classes).where(eq(classes.id, id)).limit(1)
   return classDto(row)
 }
 
@@ -205,7 +207,7 @@ export async function listAcademicYears(params: { q?: string; status?: ActiveSta
   const status = (params.status ?? '') as ActiveStatus | ''
   const whereParts = []
   if (status) whereParts.push(eq(academicYears.status, status))
-  if (q) whereParts.push(ilike(academicYears.nama, `%${q}%`))
+  if (q) whereParts.push(like(academicYears.nama, `%${q}%`))
   const rows = await db
     .select()
     .from(academicYears)
@@ -220,7 +222,9 @@ export async function createAcademicYear(input: { nama: string; status: ActiveSt
   const dup = await db.select({ id: academicYears.id }).from(academicYears).where(sql`lower(${academicYears.nama}) = lower(${nama})`).limit(1)
   if (dup.length) throw new AppError({ message: 'Tahun akademik sudah ada.' })
   const now = new Date()
-  const [row] = await db.insert(academicYears).values({ id: randomUUID(), nama, status: input.status, dibuatPada: now, diubahPada: now }).returning()
+  const yearId = randomUUID()
+  await db.insert(academicYears).values({ id: yearId, nama, status: input.status, dibuatPada: now, diubahPada: now })
+  const [row] = await db.select().from(academicYears).where(eq(academicYears.id, yearId)).limit(1)
   return yearDto(row)
 }
 
@@ -238,11 +242,11 @@ export async function updateAcademicYear(
     .where(and(sql`lower(${academicYears.nama}) = lower(${nextNama})`, sql`${academicYears.id} <> ${id}`))
     .limit(1)
   if (dup.length) throw new AppError({ message: 'Tahun akademik sudah ada.' })
-  const [row] = await db
+  await db
     .update(academicYears)
     .set({ nama: nextNama, status: (patch.status ?? (cur[0].status as ActiveStatus)) as ActiveStatus, diubahPada: new Date() })
     .where(eq(academicYears.id, id))
-    .returning()
+  const [row] = await db.select().from(academicYears).where(eq(academicYears.id, id)).limit(1)
   return yearDto(row)
 }
 

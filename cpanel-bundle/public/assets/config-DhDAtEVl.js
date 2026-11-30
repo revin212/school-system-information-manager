@@ -1,0 +1,1 @@
+import{n as e}from"./config-Nx3vJWf4.js";export{e as USE_MOCK};

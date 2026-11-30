@@ -13,7 +13,9 @@ export type ApiFetchOptions = {
 function buildUrl(path: string, query?: ApiFetchOptions['query']) {
   const base = API_BASE_URL.replace(/\/+$/, '')
   const p = path.startsWith('/') ? path : `/${path}`
-  const url = new URL(`${base}${p}`)
+  const fullPath = base && p.startsWith(`${base}/`) ? p : `${base}${p}`
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost'
+  const url = new URL(fullPath, origin)
   if (query) {
     for (const [k, v] of Object.entries(query)) {
       if (v === undefined || v === null) continue

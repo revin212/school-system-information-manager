@@ -16,8 +16,8 @@ if (!DATABASE_URL) {
 
 export default {
   schema: './src/db/schema/index.ts',
-  out: './src/db/migrations',
-  dialect: 'postgresql',
+  out: './src/db/migrations-mysql',
+  dialect: 'mysql',
   dbCredentials: {
     url: DATABASE_URL,
   },

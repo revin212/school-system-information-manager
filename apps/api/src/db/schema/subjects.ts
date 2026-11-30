@@ -1,13 +1,10 @@
-import { pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import { mysqlEnum, mysqlTable, text, timestamp, varchar } from 'drizzle-orm/mysql-core'
 
-export const subjectStatusEnum = pgEnum('subject_status', ['aktif', 'nonaktif'])
-
-export const subjects = pgTable('subjects', {
-  id: text('id').primaryKey(),
-  kode: text('kode').notNull().unique(),
+export const subjects = mysqlTable('subjects', {
+  id: varchar('id', { length: 191 }).primaryKey(),
+  kode: varchar('kode', { length: 64 }).notNull().unique(),
   nama: text('nama').notNull(),
-  status: subjectStatusEnum('status').notNull(),
-  dibuatPada: timestamp('dibuat_pada', { withTimezone: true }).notNull(),
-  diubahPada: timestamp('diubah_pada', { withTimezone: true }).notNull(),
+  status: mysqlEnum('status', ['aktif', 'nonaktif']).notNull(),
+  dibuatPada: timestamp('dibuat_pada').notNull(),
+  diubahPada: timestamp('diubah_pada').notNull(),
 })
-

@@ -1,6 +1,8 @@
 import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { toNodeHandler } from 'better-auth/node'
 import { env } from './env'
 import { auth } from './auth/auth'
@@ -42,6 +44,22 @@ app.use(reportsRouter)
 
 // Better Auth catch-all (must be after our custom /api/auth/* routes).
 app.all('/api/auth/{*any}', toNodeHandler(auth))
+
+const publicDir = path.resolve(process.env.FRONTEND_DIST_DIR ?? 'public')
+const indexHtmlPath = path.join(publicDir, 'index.html')
+if (existsSync(indexHtmlPath)) {
+  app.use(express.static(publicDir))
+  app.use((req, res, next) => {
+    if (
+      (req.method !== 'GET' && req.method !== 'HEAD') ||
+      req.path.startsWith('/api') ||
+      req.path === '/health'
+    ) {
+      return next()
+    }
+    return res.sendFile(indexHtmlPath)
+  })
+}
 
 app.use(errorHandler)
 

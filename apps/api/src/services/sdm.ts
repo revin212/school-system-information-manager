@@ -1,4 +1,4 @@
-import { and, eq, ilike, or, sql } from 'drizzle-orm'
+import { and, eq, like, or, sql } from 'drizzle-orm'
 import { randomUUID } from 'node:crypto'
 import { db } from '../db/client'
 import { employees, students } from '../db/schema'
@@ -67,7 +67,7 @@ export async function listEmployees(params: { q?: string; tipe?: EmployeeType | 
   const whereParts = []
   if (tipe) whereParts.push(eq(employees.tipe, tipe))
   if (status) whereParts.push(eq(employees.status, status))
-  if (q) whereParts.push(or(ilike(employees.nip, `%${q}%`), ilike(employees.nama, `%${q}%`)))
+  if (q) whereParts.push(or(like(employees.nip, `%${q}%`), like(employees.nama, `%${q}%`)))
 
   const rows = await db
     .select()
@@ -92,20 +92,19 @@ export async function createEmployee(input: {
   const dup = await db.select({ id: employees.id }).from(employees).where(eq(employees.nip, nip)).limit(1)
   if (dup.length) throw new AppError({ message: 'NIP sudah digunakan.' })
   const now = new Date()
-  const [row] = await db
-    .insert(employees)
-    .values({
-      id: randomUUID(),
-      nip,
-      nama,
-      tipe: input.tipe,
-      noHp,
-      email: input.email?.trim() || null,
-      status: input.status,
-      dibuatPada: now,
-      diubahPada: now,
-    })
-    .returning()
+  const empId = randomUUID()
+  await db.insert(employees).values({
+    id: empId,
+    nip,
+    nama,
+    tipe: input.tipe,
+    noHp,
+    email: input.email?.trim() || null,
+    status: input.status,
+    dibuatPada: now,
+    diubahPada: now,
+  })
+  const [row] = await db.select().from(employees).where(eq(employees.id, empId)).limit(1)
   return empDto(row)
 }
 
@@ -125,7 +124,7 @@ export async function updateEmployee(
     .where(and(eq(employees.nip, nextNip), sql`${employees.id} <> ${id}`))
     .limit(1)
   if (dup.length) throw new AppError({ message: 'NIP sudah digunakan.' })
-  const [row] = await db
+  await db
     .update(employees)
     .set({
       nip: nextNip,
@@ -137,7 +136,7 @@ export async function updateEmployee(
       diubahPada: new Date(),
     })
     .where(eq(employees.id, id))
-    .returning()
+  const [row] = await db.select().from(employees).where(eq(employees.id, id)).limit(1)
   return empDto(row)
 }
 
@@ -160,7 +159,7 @@ export async function listStudents(params: {
   if (kelasId) whereParts.push(eq(students.kelasId, kelasId))
   if (jurusanId) whereParts.push(eq(students.jurusanId, jurusanId))
   if (status) whereParts.push(eq(students.status, status))
-  if (q) whereParts.push(or(ilike(students.nis, `%${q}%`), ilike(students.nama, `%${q}%`)))
+  if (q) whereParts.push(or(like(students.nis, `%${q}%`), like(students.nama, `%${q}%`)))
   const rows = await db
     .select()
     .from(students)
@@ -183,20 +182,19 @@ export async function createStudent(input: {
   const dup = await db.select({ id: students.id }).from(students).where(eq(students.nis, nis)).limit(1)
   if (dup.length) throw new AppError({ message: 'NIS sudah digunakan.' })
   const now = new Date()
-  const [row] = await db
-    .insert(students)
-    .values({
-      id: randomUUID(),
-      nis,
-      nama,
-      kelasId: input.kelasId ?? null,
-      jurusanId: input.jurusanId ?? null,
-      noHp: input.noHp?.trim() || null,
-      status: input.status,
-      dibuatPada: now,
-      diubahPada: now,
-    })
-    .returning()
+  const stuId = randomUUID()
+  await db.insert(students).values({
+    id: stuId,
+    nis,
+    nama,
+    kelasId: input.kelasId ?? null,
+    jurusanId: input.jurusanId ?? null,
+    noHp: input.noHp?.trim() || null,
+    status: input.status,
+    dibuatPada: now,
+    diubahPada: now,
+  })
+  const [row] = await db.select().from(students).where(eq(students.id, stuId)).limit(1)
   return stuDto(row)
 }
 
@@ -215,7 +213,7 @@ export async function updateStudent(
     .where(and(eq(students.nis, nextNis), sql`${students.id} <> ${id}`))
     .limit(1)
   if (dup.length) throw new AppError({ message: 'NIS sudah digunakan.' })
-  const [row] = await db
+  await db
     .update(students)
     .set({
       nis: nextNis,
@@ -227,7 +225,7 @@ export async function updateStudent(
       diubahPada: new Date(),
     })
     .where(eq(students.id, id))
-    .returning()
+  const [row] = await db.select().from(students).where(eq(students.id, id)).limit(1)
   return stuDto(row)
 }
 
